@@ -1,9 +1,4 @@
-"""Resource-aware multi-start beam search using real Lambert feasibility.
 
-Heuristic: no global optimality guarantee. Every accepted edge uses the same
-Lambert convention as ESA's evaluator. Search independently tracks fuel and
-material balance; reserve paths are not silently preferred over actual score.
-"""
 from dataclasses import dataclass
 import math
 import random

@@ -1,4 +1,4 @@
-"""Challenge units: days, m/s, and normalized asteroid material mass."""
+
 MISSION_DAYS = 1827.0
 MAX_DELTA_V = 10000.0
 MINING_RATE = 1.0 / 30.0

@@ -1,9 +1,4 @@
-"""V9: bounded destroy/rebuild search for an already feasible ESA trajectory.
 
-Rather than changing a single asteroid, replay a prefix and grow a different
-suffix using the same Lambert-validated beam moves as the global optimizer.
-No unverified solution is accepted; original route is always an incumbent.
-"""
 import random
 from .optimizer import Config, feasible_moves, diverse_beam, search_score
 from .selection import Shortlist

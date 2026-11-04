@@ -1,8 +1,4 @@
-"""V11: bounded beam of feasible neutral route edits, with diagnostics.
 
-This is not an optimality guarantee. Full route replays check every downstream
-Lambert arc. Keep the incumbent separately from exploratory states.
-"""
 import random
 from collections import Counter
 from .selection import Shortlist

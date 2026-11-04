@@ -1,4 +1,4 @@
-"""Real two-impulse Lambert transfers, using exactly the scoring convention in the reference evaluator."""
+
 import math
 from functools import lru_cache
 from .constants import START_EPOCH, MU_TRAPPIST, MIN_TOF_DAYS

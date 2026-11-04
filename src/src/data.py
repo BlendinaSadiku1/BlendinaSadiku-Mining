@@ -1,4 +1,4 @@
-"""Dataset loader: IDs may be arbitrary; ID != row position."""
+
 from pathlib import Path
 from .model import Asteroid
 

@@ -1,10 +1,4 @@
-"""Bounded local improvement of an ESA-feasible route.
 
-Move types: replace one asteroid with a nearby unvisited asteroid of the
-same resource type; change a leg's TOF; change a stop's mining duration.
-Every proposed route is replayed with real Lambert physics and accepted only
-if the complete path is feasible and improves the max-min score.
-"""
 import random
 from .model import Visit
 from .simulator import replay

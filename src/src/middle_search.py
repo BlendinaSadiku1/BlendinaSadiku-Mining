@@ -1,8 +1,4 @@
-"""V10: budgeted full-route middle-neighborhood search.
 
-All changed routes are replayed, so changed Lambert departure epochs, tank levels
-and the entire downstream suffix are checked again. Never claim global optimality.
-"""
 import random
 from .selection import Shortlist
 from .local_search import make_visits

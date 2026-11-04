@@ -1,6 +1,4 @@
-"""Coordinate-search refinement of TOF and mining days, keeping asteroid order.
-Accept improvements only if all visits remain feasible when replayed.
-"""
+
 from .simulator import replay
 from .model import Visit
 from .constants import MISSION_DAYS
