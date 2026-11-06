@@ -10,8 +10,10 @@ from src.local_search import improve_route
 from src.route_repair import repair_route
 from src.middle_search import middle_search
 from src.plateau_search import search_plateau
+from src.bridge_search import bridge_search
 from src.simulator import replay
 from src.model import Visit
+from src.diverse_search import run_diverse
 import json
 from src.export import save
 
@@ -31,6 +33,14 @@ def main():
     p.add_argument('--quick',action='store_true',help='Fast smoke test')
     p.add_argument('--portfolio',action='store_true',help='Run three complementary search configurations')
     p.add_argument('--warm-start',action='store_true',help='Try continuing the validated saved route')
+    p.add_argument('--diverse-only',action='store_true',help='V13 independent global multi-start search')
+    p.add_argument('--diverse-passes',type=int,default=6)
+    p.add_argument('--diverse-goal',type=float,default=5.0)
+    p.add_argument('--bridge-only',action='store_true',help='V12: two-leg feasible middle-route replacements')
+    p.add_argument('--bridge-budget',type=int,default=3000)
+    p.add_argument('--bridge-neighbors',type=int,default=48)
+    p.add_argument('--bridge-rounds',type=int,default=3)
+    p.add_argument('--bridge-beam',type=int,default=6)
     p.add_argument('--plateau-only',action='store_true',help='V11: diagnostic multi-step neutral exploration')
     p.add_argument('--plateau-budget',type=int,default=1500)
     p.add_argument('--plateau-width',type=int,default=5)
@@ -77,7 +87,7 @@ def main():
         cfg.steps=min(cfg.steps,8);cfg.beam_width=min(cfg.beam_width,3)
         cfg.neighbor_count=min(cfg.neighbor_count,24);cfg.restarts=1
     prior=None
-    if (a.resume or a.local_only or a.repair_only or a.middle_only or a.plateau_only) and Path(a.out).exists():
+    if (a.resume or a.local_only or a.repair_only or a.middle_only or a.plateau_only or a.bridge_only or a.diverse_only) and Path(a.out).exists():
         try:
             old=json.loads(Path(a.out).read_text())
             visits=tuple(Visit(i,float(t),float(m)) for i,t,m in zip(old['asteroids'],old['arrival_days'],old['mining_days']))
@@ -85,6 +95,42 @@ def main():
             print('Recovered valid previous score:',prior.score)
         except (ValueError,KeyError,TypeError) as exc:
             print('Skipping invalid saved route:',exc)
+    if a.diverse_only:
+        if a.diverse_passes<1:p.error('--diverse-passes must be >=1')
+        print('V13 independent global search; baseline:',prior.score if prior else 'none',flush=True)
+        def progress(record, best):
+            print('V13 pass {pass}: candidate={candidate_score:.9f} best={best_score:.9f} starts={starts} improved={improved}'.format(**record),flush=True)
+            if record['improved']:
+                # Persist only replay-verified score improvements.
+                checked=replay(best.visits,data,physics)
+                save(checked,a.out)
+                print('V13 improved checkpoint saved',flush=True)
+        best,records=run_diverse(data,physics,cfg,passes=a.diverse_passes,
+            auto_starts=a.auto_start or 5,auto_sample=a.auto_sample,
+            starts=tuple(a.start),incumbent=prior,goal=a.diverse_goal,on_progress=progress)
+        verified=replay(best.visits,data,physics)
+        print('V13 search results:',records,flush=True)
+        result=save(verified,a.out)
+        print('FINAL:',result,'\nSaved to',a.out)
+        print('Run python validate_esa.py for official ESA scorer validation.')
+        return
+    if a.bridge_only:
+        if prior is None:
+            p.error('--bridge-only requires a valid saved route in --out')
+        print('V12 initial score:',prior.score,flush=True)
+        improved, diagnostic=bridge_search(prior,data,physics,
+            budget=a.bridge_budget,neighbors=a.bridge_neighbors,
+            rounds=a.bridge_rounds,beam=a.bridge_beam,seed=a.seed,
+            on_improve=lambda st,n: print('V12 MEANINGFUL IMPROVEMENT %.9f at trial %d' % (st.score,n),flush=True))
+        print('V12 diagnostics:',diagnostic,flush=True)
+        checked=replay(improved.visits,data,physics)
+        if checked.score <= prior.score+1e-5:
+            print('No meaningful improvement; original best route preserved.')
+            checked=prior
+        result=save(checked,a.out)
+        print('FINAL:',result,'\nSaved to',a.out)
+        print('Run python validate_esa.py for official ESA scorer validation.')
+        return
     if a.plateau_only:
         if prior is None:
             p.error('--plateau-only requires a valid saved route in --out')

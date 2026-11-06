@@ -30,6 +30,8 @@ class Config:
     # V5 dynamic branching: extend low-fuel opportunities and short-horizon options.
     horizon_bonus: bool = True
     exploration_fraction: float = 0.18
+    random_candidates_per_type: int = 0
+    global_random_candidates: int = 0
 
 
 def search_score(state):
@@ -68,6 +70,21 @@ def _candidate_ids(state, db, shortlist, cfg, rng):
         for _ in range(6):
             k = fuels[rng.randrange(len(fuels))]
             if k not in excluded: found.append(k)
+    # V13: sample non-nearest asteroids each step. The original orbit-distance
+    # shortlist is a proxy, not a Lambert-optimality guarantee. All sampled
+    # moves still pass the exact same physical feasibility checks.
+    if cfg.random_candidates_per_type:
+        for material in (3, 0, 1, 2):
+            group=shortlist.groups[material]
+            if not group:continue
+            for _ in range(cfg.random_candidates_per_type):
+                k=group[rng.randrange(len(group))]
+                if k not in excluded:found.append(k)
+    if cfg.global_random_candidates:
+        ids=list(db)
+        for _ in range(cfg.global_random_candidates):
+            k=ids[rng.randrange(len(ids))]
+            if k not in excluded:found.append(k)
     return list(dict.fromkeys(found))
 
 
@@ -122,42 +139,68 @@ def branch_value(state, db, physics, shortlist, cfg):
 
 
 def diverse_beam(candidate, width, cfg):
-    """Preserve high-score, high-fuel and underrepresented-material paths.
+    """Keep quality AND several distinct kinds of promising trajectories.
 
-    A state can be chosen only once and rounded state signature limits clones.
+    V13 bug: the reserved diversity slots were filled from the fuel-ranked
+    list first, leaving no slots for balance or geographical diversity.
+    A round-robin over the three criteria fixes that starvation.
     """
     if not candidate or width <= 0:
         return []
-    ranked = sorted(candidate,key=search_score,reverse=True)
-    unique=[]; seen=set()
-    for s in ranked:
-        sig=(s.visits[-1].asteroid_id, int(s.time//6),
-             tuple(int(5*m) for m in s.materials),int(6*s.fuel))
-        if sig in seen:continue
-        seen.add(sig);unique.append(s)
-    ndiv = min(len(unique),max(1,int(width*cfg.diversity_fraction)))
-    result=[]; used=set()
+    ranked = sorted(candidate, key=search_score, reverse=True)
+    unique = []
+    seen = set()
+    for state in ranked:
+        sig = (state.visits[-1].asteroid_id, int(state.time // 6),
+               tuple(int(5*m) for m in state.materials), int(6*state.fuel))
+        if sig in seen:
+            continue
+        seen.add(sig)
+        unique.append(state)
+    ndiv = min(len(unique), max(0, round(width * cfg.diversity_fraction)))
+    nquality = max(0, width - ndiv)
+    result, used = [], set()
+
     def add(state):
-        if id(state) not in used and len(result)<width:
-            used.add(id(state));result.append(state)
-    for state in unique[:max(1,width-ndiv)]:add(state)
-    # Spread choices between promising refuel-capable paths and low-resource
-    # balance trajectories. Keep a strict beam width.
-    by_fuel=sorted(unique,key=lambda s:(s.fuel,s.score),reverse=True)
-    by_balance=sorted(unique,key=lambda s:(min(s.materials),sum(s.materials),s.fuel),reverse=True)
-    # Protect different terminal asteroids before using remaining slots:
-    # a refuel-capable geography can open paths unavailable to the top route.
-    by_location=[]; origins=set()
+        if id(state) in used or len(result) >= width:
+            return False
+        used.add(id(state))
+        result.append(state)
+        return True
+
+    for state in unique[:nquality]:
+        add(state)
+
+    by_fuel = sorted(unique, key=lambda s: (s.fuel, s.score), reverse=True)
+    by_balance = sorted(unique, key=lambda s: (min(s.materials),
+                                               sum(s.materials), s.fuel), reverse=True)
+    by_location = []
+    locations = set()
     for state in unique:
-        last=state.visits[-1].asteroid_id
-        if last not in origins:
-            origins.add(last);by_location.append(state)
-    for bucket in (by_fuel,by_balance,by_location):
-        for state in bucket:
-            if len(result)>=width:break
-            add(state)
+        loc = state.visits[-1].asteroid_id
+        if loc not in locations:
+            locations.add(loc)
+            by_location.append(state)
+
+    # Select one candidate per category per cycle, skipping already-chosen
+    # states. Never let the fuel bucket consume all diversity positions.
+    buckets = (by_balance, by_location, by_fuel)
+    cursors = [0, 0, 0]
+    while len(result) < width:
+        added = False
+        for i, bucket in enumerate(buckets):
+            while cursors[i] < len(bucket) and id(bucket[cursors[i]]) in used:
+                cursors[i] += 1
+            if cursors[i] < len(bucket):
+                added |= add(bucket[cursors[i]])
+                cursors[i] += 1
+            if len(result) >= width:
+                break
+        if not added:
+            break
     for state in unique:
-        if len(result)>=width:break
+        if len(result) >= width:
+            break
         add(state)
     return result
 
