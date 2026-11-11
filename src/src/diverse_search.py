@@ -26,7 +26,7 @@ def initial_ids(db, pass_number, seed, auto_starts, auto_sample, extras=()):
     return list(dict.fromkeys(starts+list(extras)))
 
 def run_diverse(db,physics,base_cfg,passes=6,auto_starts=5,auto_sample=320,
-                starts=(0,),incumbent=None,goal=5.0,on_progress=None):
+                starts=(0,),incumbent=None,goal=float('inf'),on_progress=None):
     if passes<1:raise ValueError('passes must be >=1')
     best=incumbent
     records=[]
