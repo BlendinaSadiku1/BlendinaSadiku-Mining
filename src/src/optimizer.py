@@ -61,8 +61,11 @@ def _candidate_ids(state, db, shortlist, cfg, rng):
     # otherwise exclude reachable fuel asteroids completely.
     for material in (3, 0, 1, 2):
         found.extend(shortlist.nearby(current, excluded, per_type, material=material))
-    # Add a modest overall pool of geometrically close asteroids.
-    found.extend(shortlist.nearby(current, excluded, max(8,cfg.neighbor_count//4)))
+    # V15: bias the general pool toward the material(s) currently at the minimum,
+    # since score = min(materials). This uses the previously unused `needs` hook.
+    lowest = min(state.materials)
+    needs = {m: (m < 3 and state.materials[m] <= lowest + 1e-9) for m in range(4)}
+    found.extend(shortlist.nearby(current, excluded, max(8,cfg.neighbor_count//4), needs=needs))
     # Allow non-nearest fuel opportunities to be explored on restarts.
     # Avoid scanning every asteroid at each move: shortlist already partitions IDs.
     fuels = shortlist.groups[3]

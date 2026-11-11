@@ -1,7 +1,4 @@
-"""V23: adaptive cut-bandit frontier with persistent elite prefix reservoir.
-Requires the existing MiningTheBelt V14/V15 src and official esa_evaluation.py.
-Never overwrites its input baseline; ESA-verifies every material improvement.
-"""
+
 import argparse
 import math
 from dataclasses import replace
