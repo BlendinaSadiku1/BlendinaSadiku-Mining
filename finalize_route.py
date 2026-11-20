@@ -1,8 +1,4 @@
-"""Apply safety margins to a route and save it: the mission ends a hair before
-day 1827 and the tank never goes below the margin on any leg.
 
-  python finalize_route.py results/v39_run.json results/BEST_V39.json
-"""
 import json
 import os
 import sys
