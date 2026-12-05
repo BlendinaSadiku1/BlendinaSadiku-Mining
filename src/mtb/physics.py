@@ -1,4 +1,3 @@
-
 import numpy as np
 
 G = 6.67430e-11
@@ -39,7 +38,8 @@ class Belt(object):
         self.v_circ = np.sqrt(MU / self.a)
 
     def eph(self, idx, days):
-    
+        """Position (m) and velocity (m/s) of asteroids idx at mission days.
+        idx and days are 1-D arrays of the same length (or scalars)."""
         idx = np.atleast_1d(np.asarray(idx))
         t = np.atleast_1d(np.asarray(days, dtype=float)) * DAY
         a, e, n, b = self.a[idx], self.e[idx], self.n[idx], self.b[idx]
@@ -82,7 +82,8 @@ Z_HI = 4.0 * np.pi ** 2 - 1e-9     # zero-revolution upper limit
 
 
 def lambert(r1, r2, tof_s, mu=MU, iters=48):
-    
+    """Zero-rev prograde Lambert on flat arrays: r1, r2 (N, 3), tof_s (N,).
+    Returns v1 (N, 3), v2 (N, 3), ok (N,)."""
     r1 = np.asarray(r1, float)
     r2 = np.asarray(r2, float)
     tof = np.asarray(tof_s, float)
@@ -128,7 +129,7 @@ def lambert(r1, r2, tof_s, mu=MU, iters=48):
 
 
 def leg_dv(belt, i_from, t_dep, i_to, t_arr, iters=60):
-    
+    """Delta-v (m/s) of legs (flat arrays or scalars). inf where Lambert fails."""
     i_from = np.atleast_1d(i_from)
     i_to = np.atleast_1d(i_to)
     t_dep = np.atleast_1d(np.asarray(t_dep, float))
@@ -141,7 +142,7 @@ def leg_dv(belt, i_from, t_dep, i_to, t_arr, iters=60):
 
 
 def kepler_propagate(r0, v0, dt, mu=MU):
-    
+    """Universal-variable two-body propagation of ONE state (for checking Lambert legs)."""
     r0 = np.asarray(r0, float)
     v0 = np.asarray(v0, float)
     nr0 = np.linalg.norm(r0)
@@ -173,7 +174,8 @@ def kepler_propagate(r0, v0, dt, mu=MU):
 
 
 def replay(belt, ids, arrivals, mining, fuel_margin=0.0):
-
+    """ESA UDP bookkeeping. Returns a dict with materials, score, fuel trace and
+    whether every leg is valid (fuel >= margin, arrival <= mission end, unique ids)."""
     ids = [int(x) for x in ids]
     out = {"valid": True, "reason": "", "legs": []}
     if len(set(ids)) != len(ids):
