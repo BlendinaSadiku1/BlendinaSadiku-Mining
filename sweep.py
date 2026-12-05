@@ -13,8 +13,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-
+sys.path.insert(0, os.path.join(HERE, "src"))
 from mtb import physics as ph, search  # noqa: E402
 from run_search import route_json  # noqa: E402
 
