@@ -27,11 +27,7 @@ def main():
         raise SystemExit("bad route arrays")
     x = esa.convert_to_chromosome(arr + mine + ids)
     f = esa.udp.fitness(x)
-    with open("results/ESA_OBJECTIVE.txt", "w") as file:
-         file.write(f"ESA objective = {float(f[0]):.12f}\n")
     score = -float(f[0])
-    print("ESA objective  = %.12f" % float(f[0]))
-    print("Material score = %.12f" % score) 
     constraints = np.asarray(f[1:], dtype=float)
     stored = float(r.get("score", score))
     good = (len(constraints) > 0 and abs(score - stored) < 1e-7
