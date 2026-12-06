@@ -1,12 +1,4 @@
-"""Phase-aware candidate prefilter (Clohessy-Wiltshire relative motion).
 
-For a ship sitting on asteroid d, the relative motion of nearby asteroids in d's
-rotating frame is close to linear (CW). For a flight time T the two impulses are
-    DV1 = |A(T) dr0 + dv0|,   DV2 = |B(T) dr0|
-with A = Phi_rv^-1 Phi_rr and B = Phi_vr - Phi_vv A. No iteration, so every
-asteroid in the belt can be screened in milliseconds; the exact Lambert grid
-then runs on the best few hundred.
-"""
 import numpy as np
 
 from .physics import DAY, DV_PER_FUEL

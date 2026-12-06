@@ -8,6 +8,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "src"))
+
 from mtb import physics as ph, polish, search  # noqa: E402
 from run_search import add_search_args, route_json, search_params  # noqa: E402
 
