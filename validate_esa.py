@@ -6,7 +6,7 @@ import numpy as np
 
 def main():
     data_path = Path('data/candidates.txt')
-    result_path = Path('results/best-9.81.json')
+    result_path = Path('results/best-10.71.json')
     for path in [data_path, result_path]:
         if not path.is_file():
             raise SystemExit(f'File missing: {path}. Run from the project root.')
