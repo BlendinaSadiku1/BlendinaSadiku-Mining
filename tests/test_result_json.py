@@ -10,7 +10,7 @@ RESULT = ROOT / "results" / "best-10.71.json"
 @pytest.fixture(scope="module")
 def saved_result():
     if not RESULT.is_file():
-        pytest.skip("results/best-10.71.json is not present in this checkout")
+        pytest.fail("Missing results/best-10.71.json")
     return json.loads(RESULT.read_text(encoding="utf-8"))
 
 

@@ -1,5 +1,3 @@
-Komanda: python verify_esa.py results/BEST_V40.json --esa-dir .
-
 ESA score      = 10.716876575578
 stored score   = 10.716876575578
 visits         = 48
