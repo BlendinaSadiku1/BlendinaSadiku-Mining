@@ -1,43 +1,51 @@
-# Mining the Belt
 
-This project solves the **Mining the Belt** optimization problem by planning a feasible asteroid mining route under mission constraints such as time, fuel, and mining limits.
+# Mining SPOC
 
-The final solution was verified with the official **ESA evaluator**.
+This project addresses the **Mine the Belt** optimization problem from the European Space Agency (ESA) Space Optimisation Competition (SpOC).
+
+The objective is to find an efficient asteroid mining route that maximizes the minimum amount of three collected materials: Gold, Platinum, and Nickel, while respecting mission time, fuel, and orbital transfer constraints.
+
+The solution is implemented in Python using heuristic search, orbital mechanics, and trajectory optimization.
 
 ## Final Result
 
-- **Final score:** 9.813997074621
-- **ESA verification:** PASS
-- **Asteroids visited:** 49
-- **Mission end day:** 1826.999999
-- **Fuel remaining:** 0.0567914121
+| Metric | Result |
+|---|---|
+| **ESA Objective** | **-10.716876575578** |
+| Material Score | 10.716876575578 |
+| ESA Verification | PASS |
+| Asteroids Visited | 48 |
+| Mission End Day | 1826.999999 |
+| Remaining Fuel | 0.016873920416 |
 
 ### Collected Materials
-- **Gold:** 10.021491415337
-- **Platinum:** 9.925569240316
-- **Nickel:** 9.813997074621
 
-The score is the minimum of the three collected materials:
+| Material | Amount |
+|---|---|
+| Gold | 10.716876575578 |
+| Platinum | 10.735179495838 |
+| Nickel | 10.734171622482 |
 
-\[
-Score = \min(Gold,\ Platinum,\ Nickel)
-\]
+The optimization objective is:
 
-For the final route, the minimum value is **Nickel = 9.813997074621**, so this is the final score.
+**ESA Objective = -min(Gold, Platinum, Nickel)**
 
-## Project Idea
+The negative sign is used because the ESA evaluator formulates the problem as a minimization task.
 
-The goal of the project is to find a valid sequence of asteroid visits that maximizes the collected materials while respecting all mission constraints.
+## Optimization Approach
 
-The final implementation is based on:
+The solution combines several optimization techniques:
 
-- **Time-Aware Beam Search**
-- **Weighted Water-Filling heuristic**
-- **Orbital neighbor screening**
-- **Lambert transfer evaluation**
-- **Constraint-aware route validation**
+- **Beam Search:** Explores multiple promising asteroid routes while keeping the search computationally manageable.
+- **Weighted Water-Filling:** Estimates the potential of partial routes by balancing the expected collection of the three materials.
+- **Clohessy-Wiltshire (CW) Screening:** Efficiently identifies promising asteroid transfer candidates using relative orbital motion.
+- **Lambert Transfer Evaluation:** Calculates orbital transfer requirements and fuel consumption.
+- **Tail Re-Search:** Improves existing solutions by exploring alternative route endings.
+- **Route Polishing:** Refines transfer timing and validates the final trajectory.
 
-## Repository Structure
+These methods work together to identify feasible routes while improving material collection and resource efficiency.
+
+## Project Structure
 
 ```text
 BlendinaSadiku-Mining/
@@ -47,124 +55,102 @@ BlendinaSadiku-Mining/
 │   └── mtb/
 │       ├── __init__.py
 │       ├── physics.py
-│       ├── neighbors.py
-│       └── search.py
-├── tests/
-│   ├── conftest.py
-│   ├── test_neighbors.py
-│   ├── test_physics.py
-│   ├── test_search.py
-│   └── test_result_json.py
+│       ├── cw.py
+│       ├── search.py
+│       └── polish.py
 ├── results/
 │   ├── best-9.81.json
-│   └── ESA_PASS.txt
+│   ├── best-10.17.json
+│   ├── best-10.71.json
+│   ├── ESA_OBJECTIVE.txt
+│   └── ESA_VERIFICATION.txt
+├── tests/
+│   ├── conftest.py
+│   ├── test_physics.py
+│   ├── test_search.py
+│   ├── test_cw.py
+│   └── test_result_json.py
 ├── run_search.py
+├── improve.py
+├── sweep.py
 ├── finalize_route.py
 ├── replay_check.py
-├── tools_margins.py
-├── validate_esa.py
 ├── verify_esa.py
-├── esa_evaluation.py
-├── esa_evaluation_original.py
+├── validate_esa.py
 └── README.md
 ```
 
-## Main Files
+## Running the Project
 
-- **src/mtb/physics.py**  
-  Handles orbital physics, Lambert transfers, fuel use, mining, and route replay.
+The project requires Python, NumPy, and the dependencies used for testing.
 
-- **src/mtb/neighbors.py**  
-  Builds candidate asteroid neighbor lists based on orbital similarity.
+To run the search algorithm:
 
-- **src/mtb/search.py**  
-  Implements the main Beam Search strategy and the Weighted Water-Filling heuristic.
+```bash
+python run_search.py --beam 4000 --workers 4
+```
 
-- **run_search.py**  
-  Runs the search algorithm and saves a route.
+To check the saved solution:
 
-- **replay_check.py**  
-  Replays a saved route and checks if the score and mission values are consistent.
+```bash
+python replay_check.py results/best-10.71.json
+```
 
-- **finalize_route.py**  
-  Adjusts and finalizes a route while checking time and fuel margins.
-
-- **verify_esa.py**  
-  Verifies the final saved route with the official ESA evaluator.
-
-## Testing
-
-The project includes unit tests for the current implementation.
-
-To run the tests:
+To run the unit tests:
 
 ```bash
 python -m pytest tests/ -v
 ```
 
-Test coverage includes:
-
-- mining behavior
-- mission time limits
-- fuel usage and refueling
-- duplicate asteroid rejection
-- neighbor selection
-- search helper logic
-- saved result consistency
-
-### Test Result
-
-The current tests passed successfully:
-
-```text
-14 passed
-```
-
 ## ESA Verification
 
-The final result was verified with the official ESA evaluator.
+The final solution is evaluated using the ESA fitness function, which checks mission constraints and calculates the official objective value.
 
-To verify the final route:
+To verify the saved solution in an environment with the compatible PyKEP installation:
 
 ```bash
-python verify_esa.py results/best-9.81.json
+python verify_esa.py results/best-10.71.json
 ```
 
-Expected result:
+The saved verification records report:
 
 ```text
-ESA PASS = True
+ESA score      = 10.716876575578
+stored score   = 10.716876575578
+visits         = 48
+ESA PASS       = True
 ```
 
-The saved verification output is available in:
+Verification files:
 
-- `results/ESA_PASS.txt`
+- [Final Solution](results/best-10.71.json)
+- [ESA Objective](results/ESA_OBJECTIVE.txt)
+- [ESA Verification](results/ESA_VERIFICATION.txt)
 
-## Route File
+## Results History
 
-The final route is stored in:
+| Version | ESA Objective | Verification |
+|---|---|---|
+| Initial Optimized Solution | -9.813997074621 | ESA PASS |
+| Tail Re-Search | -10.173975752778 | ESA PASS |
+| V40 – CW Optimization | **-10.716876575578** | ESA PASS |
 
-- `results/best-9.81.json`
+The improvements were achieved through refinements in candidate selection, heuristic evaluation, search strategies, and trajectory optimization.
 
-This file contains:
+## Conclusion
 
-- asteroid IDs
-- arrival days
-- mining days
-- collected materials
-- remaining fuel
-- final score
+The project demonstrates how heuristic search algorithms and orbital mechanics can be combined to solve a complex space mission optimization problem.
 
-## Notes
-
-This repository keeps the development history of the project, but the main focus is the final verified solution with score **9.813997074621**.
-
-The final result is supported by:
-
-- unit tests
-- local replay validation
-- official ESA verification
+The final solution achieves an ESA objective of **-10.716876575578**, with 48 asteroid visits within the mission constraints.
 
 ## Author
 
 **Blendina Sadiku**
+
+Computer Engineering
+
+## Original Problem Source
+
+European Space Agency (ESA) — Space Optimisation Competition (SpOC), Mine the Belt.
+
+[ESA – Mine the Belt Challenge](https://optimize.esa.int/challenge/spoc-mining/About)
