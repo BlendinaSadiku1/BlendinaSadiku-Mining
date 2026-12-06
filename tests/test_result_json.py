@@ -4,13 +4,13 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-RESULT = ROOT / "results" / "best-9.81.json"
+RESULT = ROOT / "results" / "best-10.71.json"
 
 
 @pytest.fixture(scope="module")
 def saved_result():
     if not RESULT.is_file():
-        pytest.skip("results/best-9.81.json is not present in this checkout")
+        pytest.skip("results/best-10.71.json is not present in this checkout")
     return json.loads(RESULT.read_text(encoding="utf-8"))
 
 
